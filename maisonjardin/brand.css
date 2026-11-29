@@ -1,0 +1,4 @@
+.brand{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:45;display:flex;align-items:center;gap:7px;padding:6px 11px 6px 6px;border-radius:999px;background:rgba(21,19,13,.6);backdrop-filter:blur(6px);color:#fff;font:700 12px "Manrope",sans-serif;text-decoration:none}
+.brand[hidden]{display:none}
+.brand span{display:grid;place-items:center;width:20px;height:20px;border-radius:6px;background:#FBBF24;color:#15130d;font:800 13px/1 "Barlow Condensed",sans-serif}
+html.pano-on .brand{bottom:calc(env(safe-area-inset-bottom) + 70px)}
