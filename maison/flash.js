@@ -27,7 +27,9 @@ async function run(V, { openTour }) {
   const CINE = !!P.flash.cine;
   const XF = CINE ? 0.0001 : 0.9, END = 3.6;      // durée d'un fondu, durée de la carte de fin (secondes de vidéo)
   const starts = []; let t = 0;
-  segs.forEach((s, i) => { starts.push(t); t += s.d - (i < segs.length - 1 && !CINE ? XF : 0); });
+  // film continu : deux pièces qui se suivent SANS plan de passage → fondu doux (jamais de « mur qui s'ouvre »)
+  const FADE = 0.9, fadeIn = segs.map((s, i) => CINE && i > 0 && !s.link && !segs[i - 1].link);
+  segs.forEach((s, i) => { starts.push(t); t += s.d - (i < segs.length - 1 ? (CINE ? (fadeIn[i + 1] ? FADE : 0) : XF) : 0); });
   const lastEnd = t, total = lastEnd + END;
 
   // ---------- page ----------
@@ -144,8 +146,8 @@ async function run(V, { openTour }) {
       const local = T - starts[i], d = s.d;
       const near = local > -6 && local < d + 4;
       if (s.video) { if (near) attach(i); else if (local < -12 || local > d + 10) detach(i); }
-      const inV = i === 0 ? local < d : local >= 0 && local < d + (i === segs.length - 1 ? END + 1 : CINE ? 0 : 0.05);
-      const op = i === 0 || CINE ? 1 : smooth(local / XF);
+      const inV = i === 0 ? local < d : local >= 0 && local < d + (i === segs.length - 1 ? END + 1 : CINE ? (fadeIn[i + 1] ? FADE : 0) : 0.05);
+      const op = i === 0 ? 1 : CINE ? (fadeIn[i] ? smooth(local / FADE) : 1) : smooth(local / XF);
       const L = layers[i];
       if (inV || (local >= d && i === segs.length - 1)) {
         L.style.visibility = "visible"; L.style.opacity = op.toFixed(3); if (op > 0.5) top = i;
