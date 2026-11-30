@@ -79,3 +79,10 @@ body:has(#tour:not([hidden])) .brand{bottom:calc(env(safe-area-inset-bottom) + 6
 
 /* jamais de boîte « chargement » de Pannellum : les pièces sont préchargées, le fondu suffit */
 .pnlm-load-box,.pnlm-lbox{display:none!important}
+
+/* ronds façon Pedra : plats, gris translucide, anneau blanc, sans texte (nom au survol sur ordinateur) */
+.go .ring{left:-22px!important;top:-22px!important;width:44px!important;height:44px!important;border-radius:50%;background:rgba(60,60,60,.45)!important;border:3px solid #fff!important;box-shadow:0 1px 8px rgba(0,0,0,.35)!important;transform:none!important;animation:none!important;backdrop-filter:none!important;transition:background .15s}
+.go .ring::after{display:none!important}
+.go:hover .ring{background:rgba(255,255,255,.35)!important}
+.go .lab{top:30px!important;opacity:0!important}
+@media (hover:hover){.go:hover .lab{opacity:1!important}}

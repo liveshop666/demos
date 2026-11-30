@@ -35,6 +35,12 @@ function autoLinks(list, i) {   // sans flèches posées par l'agent : le séjou
     $("#vxFs").onclick = () => { const el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen?.(); else (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el); };
     if (order.length < 2) $(".vx-bl").classList.add("one");
   };
+  // façon Pedra : on « marche » vers le point (léger rapprochement), puis la vue suivante arrive en fondu, même direction
+  let walking = false, H0 = innerWidth < 700 ? 110 : 120;
+  const walk = (to, yaw, pitch) => {
+    if (walking || !viewer) return; walking = true;
+    viewer.lookAt(Math.max(pitch ?? -12, -12), yaw, Math.max(50, viewer.getHfov() - 40), 550, () => { viewer.loadScene(to, 0, "sameAzimuth", H0); walking = false; });
+  };
   function openTour(startId, fromFilm) {
     const list = V.rooms || []; if (!list.length) return;
     order = list.map((r) => r.id);
@@ -44,7 +50,8 @@ function autoLinks(list, i) {   // sans flèches posées par l'agent : le séjou
       let links = r.links && r.links.length ? r.links : [];
       if (!links.length) links = autoLinks(list, i);
       scenes[r.id] = { type: "equirectangular", panorama: r.pano, yaw: r.yaw0 || 0, pitch: -4, hfov: innerWidth < 700 ? 110 : 120, minHfov: 40, maxHfov: 120, minPitch: -85, maxPitch: 85, autoLoad: true,
-        hotSpots: links.filter((l) => rooms[l.to]).map((l) => ({ type: "scene", sceneId: l.to, targetYaw: "sameAzimuth", yaw: l.yaw, pitch: l.pitch ?? -22, cssClass: "go",
+        hotSpots: links.filter((l) => rooms[l.to]).map((l) => ({ type: "info", yaw: l.yaw, pitch: Math.max(l.pitch ?? -12, -14), cssClass: "go",
+          clickHandlerFunc: () => walk(l.to, l.yaw, l.pitch),
           createTooltipFunc: (d) => { d.innerHTML = `<span class="ring"></span><span class="lab">${esc(rooms[l.to].name)}</span>`; } })) };
     });
     // toutes les pièces chargées d'avance : on change de pièce sans écran de chargement
