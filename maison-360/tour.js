@@ -44,7 +44,7 @@ function autoLinks(list, i) {   // sans flèches posées par l'agent : le séjou
       let links = r.links && r.links.length ? r.links : [];
       if (!links.length) links = autoLinks(list, i);
       scenes[r.id] = { type: "equirectangular", panorama: r.pano, yaw: r.yaw0 || 0, pitch: -4, hfov: innerWidth < 700 ? 95 : 105, minHfov: 45, maxHfov: 120, minPitch: -85, maxPitch: 85, autoLoad: true,
-        hotSpots: links.filter((l) => rooms[l.to]).map((l) => ({ type: "scene", sceneId: l.to, targetYaw: "sameAzimuth", yaw: l.yaw, pitch: Math.min(l.pitch ?? -22, -18), cssClass: "go",
+        hotSpots: links.filter((l) => rooms[l.to]).map((l) => ({ type: "scene", sceneId: l.to, targetYaw: "sameAzimuth", yaw: l.yaw, pitch: l.pitch ?? -22, cssClass: "go",
           createTooltipFunc: (d) => { d.innerHTML = `<span class="ring"></span><span class="lab">${esc(rooms[l.to].name)}</span>`; } })) };
     });
     $("#tour").hidden = false; $("#tourBack").hidden = !fromFilm; $("#walk").hidden = true; $(".tbar .ttl").hidden = true;
