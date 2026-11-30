@@ -43,14 +43,16 @@ function autoLinks(list, i) {   // sans flèches posées par l'agent : le séjou
     list.forEach((r, i) => {
       let links = r.links && r.links.length ? r.links : [];
       if (!links.length) links = autoLinks(list, i);
-      scenes[r.id] = { type: "equirectangular", panorama: r.pano, yaw: r.yaw0 || 0, pitch: -4, hfov: innerWidth < 700 ? 95 : 105, minHfov: 45, maxHfov: 120, minPitch: -85, maxPitch: 85, autoLoad: true,
+      scenes[r.id] = { type: "equirectangular", panorama: r.pano, yaw: r.yaw0 || 0, pitch: -4, hfov: innerWidth < 700 ? 110 : 120, minHfov: 40, maxHfov: 120, minPitch: -85, maxPitch: 85, autoLoad: true,
         hotSpots: links.filter((l) => rooms[l.to]).map((l) => ({ type: "scene", sceneId: l.to, targetYaw: "sameAzimuth", yaw: l.yaw, pitch: l.pitch ?? -22, cssClass: "go",
           createTooltipFunc: (d) => { d.innerHTML = `<span class="ring"></span><span class="lab">${esc(rooms[l.to].name)}</span>`; } })) };
     });
+    // toutes les pièces chargées d'avance : on change de pièce sans écran de chargement
+    list.forEach((r) => { const im = new Image(); im.decoding = "async"; im.src = r.pano; });
     $("#tour").hidden = false; $("#tourBack").hidden = !fromFilm; $("#walk").hidden = true; $(".tbar .ttl").hidden = true;
     document.documentElement.style.overflow = "hidden";
     if (viewer) { viewer.loadScene(first); return; }
-    viewer = pannellum.viewer("pano", { default: { firstScene: first, sceneFadeDuration: 650, autoLoad: true, showControls: false, mouseZoom: true, keyboardZoom: true, friction: 0.12 }, scenes });
+    viewer = pannellum.viewer("pano", { default: { firstScene: first, sceneFadeDuration: 450, autoLoad: true, showControls: false, mouseZoom: true, keyboardZoom: true, friction: 0.12 }, scenes });
     ui();
     const mark = (sid) => { $("#vxRoom").textContent = rooms[sid]?.name || ""; };
     viewer.on("scenechange", mark); mark(first);

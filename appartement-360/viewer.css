@@ -76,3 +76,6 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .go:hover .lab{opacity:1}
 @media (pointer:coarse){.go .lab{opacity:1}}
 body:has(#tour:not([hidden])) .brand{bottom:calc(env(safe-area-inset-bottom) + 64px)}
+
+/* jamais de boîte « chargement » de Pannellum : les pièces sont préchargées, le fondu suffit */
+.pnlm-load-box,.pnlm-lbox{display:none!important}

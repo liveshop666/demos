@@ -89,12 +89,14 @@ async function run(V, { openTour }) {
   const detach = (i) => { const v = media[i]; if (!segs[i].video || !v.dataset.on) return; delete v.dataset.on; v.removeAttribute("src"); v.load(); };
   media.forEach((v, i) => {
     if (!segs[i].video) return;
-    v.addEventListener("seeked", () => { if (v._want != null && Math.abs(v.currentTime - v._want) > 0.01) v.currentTime = v._want; });
+    v.addEventListener("seeked", () => { if (v._want != null && Math.abs(v.currentTime - v._want) > FR) v.currentTime = v._want; });
   });
+  // tolérance d'une demi-image : sans ça la vidéo oscille sans fin entre 2 images voisines → l'image « tremble »
+  const FR = 0.021;
   const seekTo = (v, tt) => {
     if (!v.duration || v.readyState < 1) return;
     tt = Math.min(v.duration - 0.04, Math.max(0, tt)); v._want = tt;
-    if (!v.seeking && Math.abs(v.currentTime - tt) > 0.012) v.currentTime = tt;
+    if (!v.seeking && Math.abs(v.currentTime - tt) > FR) v.currentTime = tt;
   };
 
   // ---------- défilement amorti ----------
@@ -143,11 +145,13 @@ async function run(V, { openTour }) {
         L.style.visibility = "visible"; L.style.opacity = op.toFixed(3); if (op > 0.5) top = i;
         // caméra : avancée lente continue + traversée vers la pièce suivante + arrivée qui se pose + plongée drone au début
         const u = clamp(local / d);
-        let sc = 1 + 0.06 * u, ty = 0;
+        // recadrage façon drone : chaque pièce glisse lentement d'un côté à l'autre (sens alterné), sans jamais montrer de bord
+        const dir = i % 2 ? -1 : 1, su = smooth(u);
+        let sc = 1.09 + 0.05 * su, ty = 0, tx = dir * 3.2 * (1 - 2 * su);
         if (i > 0) sc += 0.12 * (1 - smooth(local / XF));
         if (i < segs.length - 1) sc += 0.16 * smooth((local - (d - XF)) / XF);
         if (i === 0) { const k = smooth(local / Math.min(d, 3.2)); sc += 0.24 * (1 - k); ty = 7 * (1 - k); }
-        L.style.transform = `translate3d(0,${ty.toFixed(2)}%,0) scale(${sc.toFixed(4)})`;
+        L.style.transform = `translate3d(${tx.toFixed(3)}%,${ty.toFixed(3)}%,0) scale(${sc.toFixed(4)})`;
         // la vidéo ralentit au milieu de la pièce (on regarde) et accélère vers les passages
         const uu = u + 0.22 * Math.sin(2 * Math.PI * u) / (2 * Math.PI);
         if (s.video) seekTo(media[i], (clamp(uu) * (media[i].duration || d)));
