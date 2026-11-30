@@ -22,9 +22,12 @@ async function run(V, { openTour }) {
   document.body.classList.add("fx");
 
   // ---------- frise : début de chaque pièce (les fondus se chevauchent) ----------
-  const XF = 0.9, END = 3.6;                     // durée d'un fondu, durée de la carte de fin (secondes de vidéo)
+  // film continu (« cine ») : les plans s'enchaînent image pour image (passages générés entre les pièces) →
+  // pas de fondu, pas de zoom ajouté : c'est la caméra de la vidéo qui fait tout le mouvement
+  const CINE = !!P.flash.cine;
+  const XF = CINE ? 0.0001 : 0.9, END = 3.6;      // durée d'un fondu, durée de la carte de fin (secondes de vidéo)
   const starts = []; let t = 0;
-  segs.forEach((s, i) => { starts.push(t); t += s.d - (i < segs.length - 1 ? XF : 0); });
+  segs.forEach((s, i) => { starts.push(t); t += s.d - (i < segs.length - 1 && !CINE ? XF : 0); });
   const lastEnd = t, total = lastEnd + END;
 
   // ---------- page ----------
@@ -138,8 +141,8 @@ async function run(V, { openTour }) {
       const local = T - starts[i], d = s.d;
       const near = local > -6 && local < d + 4;
       if (s.video) { if (near) attach(i); else if (local < -12 || local > d + 10) detach(i); }
-      const inV = i === 0 ? local < d : local >= 0 && local < d + (i === segs.length - 1 ? END + 1 : 0.05);
-      const op = i === 0 ? 1 : smooth(local / XF);
+      const inV = i === 0 ? local < d : local >= 0 && local < d + (i === segs.length - 1 ? END + 1 : CINE ? 0 : 0.05);
+      const op = i === 0 || CINE ? 1 : smooth(local / XF);
       const L = layers[i];
       if (inV || (local >= d && i === segs.length - 1)) {
         L.style.visibility = "visible"; L.style.opacity = op.toFixed(3); if (op > 0.5) top = i;
@@ -147,13 +150,13 @@ async function run(V, { openTour }) {
         const u = clamp(local / d);
         // recadrage façon drone : chaque pièce glisse lentement d'un côté à l'autre (sens alterné), sans jamais montrer de bord
         const dir = i % 2 ? -1 : 1, su = smooth(u);
-        let sc = 1.09 + 0.05 * su, ty = 0, tx = dir * 3.2 * (1 - 2 * su);
+        let sc = 1.055 + 0.035 * su, ty = 0, tx = dir * 2.2 * (1 - 2 * su);   // zoom léger : on garde la netteté de la vidéo
         if (i > 0) sc += 0.12 * (1 - smooth(local / XF));
         if (i < segs.length - 1) sc += 0.16 * smooth((local - (d - XF)) / XF);
         if (i === 0) { const k = smooth(local / Math.min(d, 3.2)); sc += 0.24 * (1 - k); ty = 7 * (1 - k); }
-        L.style.transform = `translate3d(${tx.toFixed(3)}%,${ty.toFixed(3)}%,0) scale(${sc.toFixed(4)})`;
+        L.style.transform = CINE ? "none" : `translate3d(${tx.toFixed(3)}%,${ty.toFixed(3)}%,0) scale(${sc.toFixed(4)})`;
         // la vidéo ralentit au milieu de la pièce (on regarde) et accélère vers les passages
-        const uu = u + 0.22 * Math.sin(2 * Math.PI * u) / (2 * Math.PI);
+        const uu = CINE ? u : u + 0.22 * Math.sin(2 * Math.PI * u) / (2 * Math.PI);   // film continu : vitesse constante (raccords invisibles)
         if (s.video) seekTo(media[i], (clamp(uu) * (media[i].duration || d)));
         else media[i].style.objectPosition = `${(40 + 20 * clamp(local / d)).toFixed(2)}% 50%`;   // photo : glissement lent, toujours dans le même sens
       } else { L.style.visibility = "hidden"; L.style.opacity = "0"; }
@@ -176,7 +179,7 @@ async function run(V, { openTour }) {
     // textes : titre du bien au début, puis le nom de chaque pièce quand la caméra y arrive
     $("#fxHero").style.opacity = (1 - smooth((T - 1.6) / 1.2)).toFixed(3);
     caps.forEach((c, i) => {
-      if (i === 0) { c.style.opacity = "0"; return; }
+      if (i === 0 || segs[i].link) { c.style.opacity = "0"; return; }   // pas de titre sur un passage
       const local = T - starts[i], d = segs[i].d;
       const o = Math.min(smooth((local - XF * 0.6) / 0.6), 1 - smooth((local - (d - XF - 0.5)) / 0.5));
       c.style.opacity = Math.max(0, o).toFixed(3);
