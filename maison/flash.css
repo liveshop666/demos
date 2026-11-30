@@ -47,3 +47,9 @@ body.fx{margin:0;background:#0b0a08;color:#f4efe6;font:15px/1.5 Manrope,system-u
 .fx-lbar span{display:block;height:100%;width:0;background:#d8c39a;transition:width .4s}
 body.fx #walk{z-index:7}
 body.fx #brand{z-index:7}
+/* téléphone en vertical : on voit TOUTE l'image (rien de coupé sur les côtés), le reste de l'écran est rempli
+   par la même image floutée → la pièce reste lisible, avec les mouvements */
+@media (max-aspect-ratio: 1/1){
+  .fx-layer::before{content:"";position:absolute;inset:-60px;background:var(--bg,#0b0a08) center/cover no-repeat;filter:blur(30px) brightness(.5) saturate(1.1)}
+  .fx-layer video,.fx-layer img{object-fit:contain;background:transparent}
+}

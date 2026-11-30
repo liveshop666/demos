@@ -17,7 +17,7 @@ async function run(V, { openTour }) {
   const P = V.property, segs = P.flash.segments.filter((s) => s.video || s.img);
   const $ = (s) => document.querySelector(s);
   css("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Manrope:wght@400;500;600&display=swap");
-  css((window.FX_BASE ?? "/") + "flash.css?v=3");   // FX_BASE : dossier du lecteur (visite téléchargée = "./")
+  css((window.FX_BASE ?? "/") + "flash.css?v=7");   // FX_BASE : dossier du lecteur (visite téléchargée = "./")
   document.title = `${P.title} · Flash Tour`;
   document.body.classList.add("fx");
 
@@ -74,6 +74,9 @@ async function run(V, { openTour }) {
   // fin façon drone : la vue d'arrivée (1re pièce) repasse à l'envers sous la carte de fin → la caméra recule
   const outroL = root.querySelector(".fx-outro"), outro = outroL?.firstElementChild;
   const caps = [...root.querySelectorAll("[data-c]")];
+  // fond flou (téléphone en vertical) : l'image de la pièce, floutée derrière la vidéo entière
+  layers.forEach((L, i) => { const u = segs[i].poster || segs[i].img; if (u) L.style.setProperty("--bg", `url("${u}")`); });
+  if (outroL && segs[0].poster) outroL.style.setProperty("--bg", `url("${segs[0].poster}")`);
 
   // ---------- chargement : 2 premières pièces avant de démarrer, le reste en arrière-plan ----------
   const urls = new Array(segs.length).fill(null);
