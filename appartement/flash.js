@@ -116,7 +116,7 @@ async function run(V, { openTour }) {
   };
 
   // ---------- défilement amorti ----------
-  const UNIT = matchMedia("(max-aspect-ratio: 1/1)").matches ? 26 : 32;   // vh de défilement par seconde de vidéo
+  const UNIT = matchMedia("(max-aspect-ratio: 1/1)").matches ? 18 : 32;   // vh de défilement par seconde de vidéo (téléphone : moins de glissements pour tout voir)
   $("#fxTrack").style.height = `calc(${(total * UNIT).toFixed(1)}vh + 100vh)`;
   await script(window.FX_LENIS || "https://unpkg.com/lenis@1.1.13/dist/lenis.min.js").catch(() => {});
   // au doigt : défilement natif du téléphone (rapide, avec son élan) ; à la molette : amorti par Lenis
