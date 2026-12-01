@@ -39,22 +39,25 @@ function autoLinks(list, i) {   // sans flèches posées par l'agent (façon Ped
       if (g) g.items.push(l); else out.push({ yaw: l.yaw, pitch: l.pitch, items: [l] }); }
     return out; };
   // façon Pedra : on « marche » vers le point (léger rapprochement), puis la vue suivante arrive en fondu, même direction
-  let walking = false, H0 = innerWidth < 700 ? 110 : 120, SC = {};
+  let walking = false, H0 = innerWidth < 700 ? 110 : 120, SC = {}, LK = {};
+  // façon Pedra : en arrivant dans une pièce, on regarde vers l'intérieur (dos au passage par lequel on est entré)
+  const arrive = (from, to) => { const b = (LK[to] || []).find((l) => l.to === from); return b ? ((b.yaw + 360) % 360) - 180 : "sameAzimuth"; };
   // 360 sans plafond/sol : on ne laisse voir que la partie nette (cadrage resserré, pas de flou en haut ni en bas)
   const sharpView = (c) => c && (c[0] < 90 || c[1] > -90) ? { minPitch: c[1], maxPitch: c[0], avoidShowingBackground: true, pitch: Math.min(c[0], Math.max(c[1], -4)),
     hfov: Math.min(H0, 360 * Math.atan(Math.tan((c[0] - c[1]) / 360 * Math.PI) * innerWidth / innerHeight) / Math.PI) } : { minPitch: -85, maxPitch: 85 };
   const walk = (to, yaw, pitch) => {
     if (walking || !viewer) return; walking = true;
-    viewer.lookAt(Math.max(pitch ?? -12, -12), yaw, Math.max(50, viewer.getHfov() - 40), 550, () => { viewer.loadScene(to, SC[to]?.pitch ?? 0, "sameAzimuth", SC[to]?.hfov ?? H0); walking = false; });
+    viewer.lookAt(Math.max(pitch ?? -12, -12), yaw, Math.max(50, viewer.getHfov() - 40), 550, () => { viewer.loadScene(to, SC[to]?.pitch ?? 0, arrive(viewer.getScene(), to), SC[to]?.hfov ?? H0); walking = false; });
   };
   function openTour(startId, fromFilm) {
     const list = V.rooms || []; if (!list.length) return;
     order = list.map((r) => r.id);
     const first = rooms[startId] ? startId : list[0].id;
-    const scenes = SC = {};
+    const scenes = SC = {}; LK = {};
     list.forEach((r, i) => {
       let links = r.links && r.links.length ? r.links : [];
       if (!links.length) links = autoLinks(list, i);
+      LK[r.id] = links;
       scenes[r.id] = { type: "equirectangular", panorama: r.pano, yaw: r.yaw0 || 0, pitch: -4, hfov: H0, minHfov: 20, maxHfov: 120, autoLoad: true, ...sharpView(r.sharp),
         hotSpots: groupLinks(links.filter((l) => rooms[l.to])).map((g) => ({ type: "info", yaw: g.yaw, pitch: Math.max(g.pitch ?? -12, -14), cssClass: "go",
           clickHandlerFunc: (e) => { if (g.items.length === 1) return walk(g.items[0].to, g.yaw, g.pitch); const b = e?.target?.closest?.("[data-to]"), el = e?.target?.closest?.(".go");
