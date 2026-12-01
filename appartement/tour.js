@@ -32,13 +32,14 @@ function autoLinks(list, i) {   // sans flèches posées par l'agent (façon Ped
     $("#vxFs").onclick = () => { const el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen?.(); else (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el); };
     if (order.length < 2) $(".vx-bl").classList.add("one");
   };
-// façon Pedra : un seul rond par passage. Même pièce en double → un seul ; deux pièces au même endroit (< 15°) →
-  // un rond, et au toucher on choisit (ex. couloir : « Chambre » ou « WC »)
-  const groupLinks = (links) => { const out = [], seen = new Set();
-    for (const l of links) { if (seen.has(l.to)) continue; seen.add(l.to);
-      const g = out.find((x) => Math.abs(((l.yaw - x.yaw + 540) % 360) - 180) < 15);
-      if (g) g.items.push(l); else out.push({ yaw: l.yaw, pitch: l.pitch, items: [l] }); }
-    return out; };
+// façon Pedra : un seul rond par passage. Même pièce en double → un seul ; deux pièces proches → deux ronds écartés
+  // (plus jamais de choix « Chambre / WC » dans un seul rond)
+  const groupLinks = (links) => { const out = [], seen = new Set();   // un rond par pièce, jamais regroupés (demande de Rudy)
+  for (const l of links) { if (seen.has(l.to)) continue; seen.add(l.to); out.push({ yaw: l.yaw, pitch: l.pitch, items: [l] }); }
+  // deux ronds trop proches : on les écarte un peu pour pouvoir toucher chacun
+  for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) { const d = ((out[j].yaw - out[i].yaw + 540) % 360) - 180;
+    if (Math.abs(d) < 16 && Math.abs((out[i].pitch ?? -12) - (out[j].pitch ?? -12)) < 10) { const m = out[i].yaw + d / 2, s = d >= 0 ? 1 : -1; out[i].yaw = m - 8 * s; out[j].yaw = m + 8 * s; } }
+  return out; };
   // façon Pedra : on « marche » vers le point (léger rapprochement), puis la vue suivante arrive en fondu, même direction
   // champ de vue façon Pedra : à l'horizontale 120° ; téléphone debout → hauteur de vue 90°, largeur d'après l'écran
   const fitHfov = () => { const a = innerWidth / innerHeight; return a >= 1 ? 120 : Math.round(2 * Math.atan(a) * 180 / Math.PI); };
