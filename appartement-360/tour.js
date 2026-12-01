@@ -26,7 +26,7 @@ function autoLinks(list, i) {   // sans flèches posées par l'agent (façon Ped
     $("#vxTitle").textContent = V.title || "";
     $("#vxIn").onclick = () => viewer.setHfov(viewer.getHfov() - 15);
     $("#vxOut").onclick = () => viewer.setHfov(viewer.getHfov() + 15);
-    const step = (k) => { const i = order.indexOf(viewer.getScene()); viewer.loadScene(order[(i + k + order.length) % order.length]); };
+    const step = (k) => { const i = order.indexOf(viewer.getScene()); viewer.loadScene(order[(i + k + order.length) % order.length], "same", "same", "same"); };   // comme Pedra : on garde la direction du regard
     $("#vxPrev").onclick = () => step(-1); $("#vxNext").onclick = () => step(1);
     $("#vxFs").onclick = () => { const el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen?.(); else (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el); };
     if (order.length < 2) $(".vx-bl").classList.add("one");
@@ -51,9 +51,11 @@ function autoLinks(list, i) {   // sans flèches posées par l'agent (façon Ped
   // 360 sans plafond/sol : on ne laisse voir que la partie nette (cadrage resserré, pas de flou en haut ni en bas)
   const sharpView = (c) => c && (c[0] < 90 || c[1] > -90) ? { minPitch: c[1], maxPitch: c[0], avoidShowingBackground: true, pitch: Math.min(c[0], Math.max(c[1], -4)),
     hfov: Math.min(H0, 360 * Math.atan(Math.tan((c[0] - c[1]) / 360 * Math.PI) * innerWidth / innerHeight) / Math.PI) } : { minPitch: -85, maxPitch: 85 };
-  const walk = (to, yaw, pitch) => {
+  const walk = (to, yaw, pitch) => {   // comme Pedra : simple fondu 0,5 s (arrivée dos au passage, regard à l'horizontale)
     if (walking || !viewer) return; walking = true;
-    viewer.lookAt(Math.max(pitch ?? -12, -12), yaw, Math.max(25, viewer.getHfov() * 0.65), 550, () => { { const ay = arrive(viewer.getScene(), to); viewer.loadScene(to, ay === "sameAzimuth" ? (SC[to]?.pitch ?? 0) : Math.min(SC[to]?.maxPitch ?? 90, Math.max(SC[to]?.minPitch ?? -90, 0)), ay, SC[to]?.hfov ?? H0); } walking = false; });
+    const ay = arrive(viewer.getScene(), to), sc = SC[to] || {};
+    viewer.loadScene(to, ay === "sameAzimuth" ? (sc.pitch ?? 0) : Math.min(sc.maxPitch ?? 90, Math.max(sc.minPitch ?? -90, 0)), ay, sc.hfov ?? H0);
+    setTimeout(() => (walking = false), 600);
   };
   function openTour(startId, fromFilm) {
     const list = V.rooms || []; if (!list.length) return;
@@ -75,7 +77,7 @@ function autoLinks(list, i) {   // sans flèches posées par l'agent (façon Ped
     $("#tour").hidden = false; $("#tourBack").hidden = !fromFilm; $("#walk").hidden = true; $(".tbar .ttl").hidden = true;
     document.documentElement.style.overflow = "hidden";
     if (viewer) { viewer.loadScene(first); return; }
-    viewer = pannellum.viewer("pano", { default: { firstScene: first, sceneFadeDuration: 450, autoLoad: true, showControls: false, mouseZoom: true, keyboardZoom: true, doubleClickZoom: false, capturedKeyNumbers: [27, 37, 38, 39, 40, 61, 65, 68, 83, 87, 107, 109, 173, 187, 189], friction: 0.12 }, scenes });
+    viewer = pannellum.viewer("pano", { default: { firstScene: first, sceneFadeDuration: 500, autoLoad: true, showControls: false, mouseZoom: true, keyboardZoom: true, doubleClickZoom: false, capturedKeyNumbers: [27, 37, 38, 39, 40, 61, 65, 68, 83, 87, 107, 109, 173, 187, 189], friction: 0.12 }, scenes });
     ui();
     viewer.on("load", () => viewer.setHfov(viewer.getHfov(), false));
     addEventListener("orientationchange", () => setTimeout(() => { H0 = fitHfov(); viewer.setHfov(H0, false); }, 200));   // 360 sans plafond/sol : cadrage resserré dès l'ouverture
