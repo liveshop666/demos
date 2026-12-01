@@ -43,7 +43,11 @@ function autoLinks(list, i) {   // sans flèches posées par l'agent (façon Ped
   const fitHfov = () => { const a = innerWidth / innerHeight; return a >= 1 ? 120 : Math.round(2 * Math.atan(a) * 180 / Math.PI); };
   let walking = false, H0 = fitHfov(), SC = {}, LK = {};
   // façon Pedra : en arrivant dans une pièce, on regarde vers l'intérieur (dos au passage par lequel on est entré)
-  const arrive = (from, to) => { const b = (LK[to] || []).find((l) => l.to === from); return b ? ((b.yaw + 360) % 360) - 180 : "sameAzimuth"; };
+  const arrive = (from, to) => { const map = LK; return (() => { const L = map[to] || [], b = L.find((l) => l.to === from); if (!b) return "sameAzimuth";
+  // dos au passage d'où l'on vient ; s'il y a un autre passage de ce côté (moins de 100°), on arrive face à lui : on voit où aller ensuite
+  const t = b.yaw + 180, d = (y) => Math.abs(((y - t + 540) % 360) - 180);
+  const o = L.filter((l) => l.to !== from).sort((x, y) => d(x.yaw) - d(y.yaw))[0];
+  return (((o && d(o.yaw) <= 100 ? o.yaw : t) + 540) % 360) - 180; })(); };
   // 360 sans plafond/sol : on ne laisse voir que la partie nette (cadrage resserré, pas de flou en haut ni en bas)
   const sharpView = (c) => c && (c[0] < 90 || c[1] > -90) ? { minPitch: c[1], maxPitch: c[0], avoidShowingBackground: true, pitch: Math.min(c[0], Math.max(c[1], -4)),
     hfov: Math.min(H0, 360 * Math.atan(Math.tan((c[0] - c[1]) / 360 * Math.PI) * innerWidth / innerHeight) / Math.PI) } : { minPitch: -85, maxPitch: 85 };
