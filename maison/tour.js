@@ -16,6 +16,7 @@ function autoLinks(list, i) {   // sans flèches posées par l'agent (façon Ped
 
   // ---------- visite 360° (façon Pedra) : l'image reste fixe, c'est le visiteur qui la bouge ----------
   let viewer = null, order = [];
+  const RO = (sid) => (window.TourExtras ? window.TourExtras.roomOf(sid) : sid);   // une version (« id~n ») appartient à sa pièce
   const ui = () => {
     if ($("#vx")) return;
     const d = document.createElement("div"); d.id = "vx";
@@ -26,7 +27,7 @@ function autoLinks(list, i) {   // sans flèches posées par l'agent (façon Ped
     $("#vxTitle").textContent = V.title || "";
     $("#vxIn").onclick = () => viewer.setHfov(viewer.getHfov() - 15);
     $("#vxOut").onclick = () => viewer.setHfov(viewer.getHfov() + 15);
-    const step = (k) => { const i = order.indexOf(viewer.getScene()); viewer.loadScene(order[(i + k + order.length) % order.length], "same", "same", "same"); };   // comme Pedra : on garde la direction du regard
+    const step = (k) => { const i = order.indexOf(RO(viewer.getScene())); viewer.loadScene(order[(i + k + order.length) % order.length], "same", "same", "same"); };   // comme Pedra : on garde la direction du regard
     $("#vxPrev").onclick = () => step(-1); $("#vxNext").onclick = () => step(1);
     $("#vxFs").onclick = () => { const el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen?.(); else (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el); };
     if (order.length < 2) $(".vx-bl").classList.add("one");
@@ -47,13 +48,13 @@ function autoLinks(list, i) {   // sans flèches posées par l'agent (façon Ped
   // dos au passage d'où l'on vient ; s'il y a un autre passage de ce côté (moins de 100°), on arrive face à lui : on voit où aller ensuite
   const t = b.yaw + 180, d = (y) => Math.abs(((y - t + 540) % 360) - 180);
   const o = L.filter((l) => l.to !== from).sort((x, y) => d(x.yaw) - d(y.yaw))[0];
-  return (((o && d(o.yaw) <= 100 ? o.yaw : t) + 540) % 360) - 180; })(); };
+  return (((t) + 540) % 360) - 180; })(); };
   // 360 sans plafond/sol : on ne laisse voir que la partie nette (cadrage resserré, pas de flou en haut ni en bas)
   const sharpView = (c) => c && (c[0] < 90 || c[1] > -90) ? { minPitch: c[1], maxPitch: c[0], avoidShowingBackground: true, pitch: Math.min(c[0], Math.max(c[1], -4)),
     hfov: Math.min(H0, 360 * Math.atan(Math.tan((c[0] - c[1]) / 360 * Math.PI) * innerWidth / innerHeight) / Math.PI) } : { minPitch: -85, maxPitch: 85 };
   const walk = (to, yaw, pitch) => {   // comme Pedra : simple fondu 0,5 s (arrivée dos au passage, regard à l'horizontale)
     if (walking || !viewer) return; walking = true;
-    const ay = arrive(viewer.getScene(), to), sc = SC[to] || {};
+    const ay = arrive(RO(viewer.getScene()), to), sc = SC[to] || {};
     viewer.loadScene(to, ay === "sameAzimuth" ? (sc.pitch ?? 0) : Math.min(sc.maxPitch ?? 90, Math.max(sc.minPitch ?? -90, 0)), ay, sc.hfov ?? H0);
     setTimeout(() => (walking = false), 600);
   };
@@ -66,12 +67,13 @@ function autoLinks(list, i) {   // sans flèches posées par l'agent (façon Ped
       let links = r.links && r.links.length ? r.links : [];
       if (!links.length) links = autoLinks(list, i);
       LK[r.id] = links;
-      scenes[r.id] = { type: "equirectangular", panorama: r.pano, yaw: r.yaw0 ?? links[0]?.yaw ?? 0, pitch: -4, hfov: H0, minHfov: 20, maxHfov: 120, autoLoad: true, ...sharpView(r.sharp),
-        hotSpots: groupLinks(links.filter((l) => rooms[l.to])).map((g) => ({ type: "info", yaw: g.yaw, pitch: Math.max(-40, Math.min(g.pitch ?? -20, -18)), cssClass: "go",
+      scenes[r.id] = { type: "equirectangular", panorama: r.pano, yaw: r.yaw0 ?? 0, pitch: -4, hfov: H0, minHfov: 20, maxHfov: 120, autoLoad: true, ...sharpView(r.sharp),
+        hotSpots: groupLinks(links.filter((l) => rooms[l.to])).map((g) => ({ type: "info", yaw: g.yaw, pitch: g.pitch ?? -12, cssClass: "go",
           clickHandlerFunc: (e) => { if (g.items.length === 1) return walk(g.items[0].to, g.yaw, g.pitch); const b = e?.target?.closest?.("[data-to]"), el = e?.target?.closest?.(".go");
             if (b) { el?.classList.remove("open"); const l = g.items.find((x) => x.to === b.dataset.to); return walk(l.to, l.yaw, l.pitch); } el?.classList.toggle("open"); },
-          createTooltipFunc: (d) => { d.innerHTML = `<span class="ring"></span><span class="lab">${g.items.map((l) => esc(rooms[l.to].name)).join(" · ")}</span>` + (g.items.length > 1 ? `<span class="pick">${g.items.map((l) => `<button type="button" data-to="${esc(l.to)}">${esc(rooms[l.to].name)}</button>`).join("")}</span>` : ""); } })) };
+          createTooltipFunc: (d) => { d.innerHTML = `<span class="ring"></span><span class="lab">${g.items.length > 1 ? g.items.map((l) => esc(rooms[l.to].name)).join(" · ") : "Naviguer vers " + esc(rooms[g.items[0].to].name)}</span>` + (g.items.length > 1 ? `<span class="pick">${g.items.map((l) => `<button type="button" data-to="${esc(l.to)}">${esc(rooms[l.to].name)}</button>`).join("")}</span>` : ""); } })) };
     });
+    list.forEach((r) => window.TourExtras?.addScenes(scenes, r));   // comme Pedra : versions IA et points d'information
     // toutes les pièces chargées d'avance : on change de pièce sans écran de chargement
     list.forEach((r) => { const im = new Image(); im.decoding = "async"; im.src = r.pano; });
     $("#tour").hidden = false; $("#tourBack").hidden = !fromFilm; $("#walk").hidden = true; $(".tbar .ttl").hidden = true;
@@ -79,9 +81,10 @@ function autoLinks(list, i) {   // sans flèches posées par l'agent (façon Ped
     if (viewer) { viewer.loadScene(first); return; }
     viewer = pannellum.viewer("pano", { default: { firstScene: first, sceneFadeDuration: 500, autoLoad: true, showControls: false, mouseZoom: true, keyboardZoom: true, doubleClickZoom: false, capturedKeyNumbers: [27, 37, 38, 39, 40, 61, 65, 68, 83, 87, 107, 109, 173, 187, 189], friction: 0.12 }, scenes });
     ui();
+    window.TourExtras?.mount(viewer, rooms, $("#tour"));
     viewer.on("load", () => viewer.setHfov(viewer.getHfov(), false));
     addEventListener("orientationchange", () => setTimeout(() => { H0 = fitHfov(); viewer.setHfov(H0, false); }, 200));   // 360 sans plafond/sol : cadrage resserré dès l'ouverture
-    const mark = (sid) => { $("#vxRoom").textContent = rooms[sid]?.name || ""; };
+    const mark = (sid) => { $("#vxRoom").textContent = rooms[RO(sid)]?.name || ""; };
     viewer.on("scenechange", mark); mark(first);
   }
   $("#tourBack").addEventListener("click", () => { $("#tour").hidden = true; document.documentElement.style.overflow = ""; });
