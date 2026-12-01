@@ -39,7 +39,9 @@ function autoLinks(list, i) {   // sans flèches posées par l'agent (façon Ped
       if (g) g.items.push(l); else out.push({ yaw: l.yaw, pitch: l.pitch, items: [l] }); }
     return out; };
   // façon Pedra : on « marche » vers le point (léger rapprochement), puis la vue suivante arrive en fondu, même direction
-  let walking = false, H0 = innerWidth < 700 ? 110 : 120, SC = {}, LK = {};
+  // champ de vue façon Pedra : à l'horizontale 120° ; téléphone debout → hauteur de vue 90°, largeur d'après l'écran
+  const fitHfov = () => { const a = innerWidth / innerHeight; return a >= 1 ? 120 : Math.round(2 * Math.atan(a) * 180 / Math.PI); };
+  let walking = false, H0 = fitHfov(), SC = {}, LK = {};
   // façon Pedra : en arrivant dans une pièce, on regarde vers l'intérieur (dos au passage par lequel on est entré)
   const arrive = (from, to) => { const b = (LK[to] || []).find((l) => l.to === from); return b ? ((b.yaw + 360) % 360) - 180 : "sameAzimuth"; };
   // 360 sans plafond/sol : on ne laisse voir que la partie nette (cadrage resserré, pas de flou en haut ni en bas)
@@ -47,7 +49,7 @@ function autoLinks(list, i) {   // sans flèches posées par l'agent (façon Ped
     hfov: Math.min(H0, 360 * Math.atan(Math.tan((c[0] - c[1]) / 360 * Math.PI) * innerWidth / innerHeight) / Math.PI) } : { minPitch: -85, maxPitch: 85 };
   const walk = (to, yaw, pitch) => {
     if (walking || !viewer) return; walking = true;
-    viewer.lookAt(Math.max(pitch ?? -12, -12), yaw, Math.max(50, viewer.getHfov() - 40), 550, () => { viewer.loadScene(to, SC[to]?.pitch ?? 0, arrive(viewer.getScene(), to), SC[to]?.hfov ?? H0); walking = false; });
+    viewer.lookAt(Math.max(pitch ?? -12, -12), yaw, Math.max(25, viewer.getHfov() * 0.65), 550, () => { { const ay = arrive(viewer.getScene(), to); viewer.loadScene(to, ay === "sameAzimuth" ? (SC[to]?.pitch ?? 0) : Math.min(SC[to]?.maxPitch ?? 90, Math.max(SC[to]?.minPitch ?? -90, 0)), ay, SC[to]?.hfov ?? H0); } walking = false; });
   };
   function openTour(startId, fromFilm) {
     const list = V.rooms || []; if (!list.length) return;
@@ -69,9 +71,10 @@ function autoLinks(list, i) {   // sans flèches posées par l'agent (façon Ped
     $("#tour").hidden = false; $("#tourBack").hidden = !fromFilm; $("#walk").hidden = true; $(".tbar .ttl").hidden = true;
     document.documentElement.style.overflow = "hidden";
     if (viewer) { viewer.loadScene(first); return; }
-    viewer = pannellum.viewer("pano", { default: { firstScene: first, sceneFadeDuration: 450, autoLoad: true, showControls: false, mouseZoom: true, keyboardZoom: true, friction: 0.12 }, scenes });
+    viewer = pannellum.viewer("pano", { default: { firstScene: first, sceneFadeDuration: 450, autoLoad: true, showControls: false, mouseZoom: true, keyboardZoom: true, doubleClickZoom: false, capturedKeyNumbers: [27, 37, 38, 39, 40, 61, 65, 68, 83, 87, 107, 109, 173, 187, 189], friction: 0.12 }, scenes });
     ui();
-    viewer.on("load", () => viewer.setHfov(viewer.getHfov(), false));   // 360 sans plafond/sol : cadrage resserré dès l'ouverture
+    viewer.on("load", () => viewer.setHfov(viewer.getHfov(), false));
+    addEventListener("orientationchange", () => setTimeout(() => { H0 = fitHfov(); viewer.setHfov(H0, false); }, 200));   // 360 sans plafond/sol : cadrage resserré dès l'ouverture
     const mark = (sid) => { $("#vxRoom").textContent = rooms[sid]?.name || ""; };
     viewer.on("scenechange", mark); mark(first);
   }

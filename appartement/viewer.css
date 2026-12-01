@@ -93,3 +93,13 @@ body:has(#tour:not([hidden])) .brand{bottom:calc(env(safe-area-inset-bottom) + 6
 .go.open .lab{opacity:0!important}
 .go .pick button{all:unset;cursor:pointer;white-space:nowrap;padding:8px 14px;border-radius:999px;background:rgba(21,19,13,.85);color:#fff;font:700 13px/1.2 system-ui,sans-serif;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.35)}
 .go .pick button:active{background:#fbbf24;color:#15130d}
+
+/* ronds façon Pedra (relevé sur leur visite) : anneau blanc 34 px, intérieur blanc léger, fin liseré sombre intérieur,
+   ombre pour les sols clairs, légère respiration ; zone de toucher élargie à 56 px pour le doigt */
+.go .ring{left:-17px!important;top:-17px!important;width:34px!important;height:34px!important;box-sizing:border-box!important;border-radius:50%;background:rgba(255,255,255,.3)!important;border:3px solid #fff!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.22),0 2px 8px rgba(0,0,0,.35),0 0 14px rgba(255,255,255,.35)!important;animation:goBreathe 2.6s ease-in-out infinite!important;transform:none!important;backdrop-filter:none!important}
+.go .ring::before{content:"";position:absolute;inset:-11px;border-radius:50%}
+.go:hover .ring{animation:none!important;opacity:1;background:rgba(255,255,255,.55)!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.22),0 0 0 6px rgba(255,255,255,.22),0 3px 12px rgba(0,0,0,.4),0 0 20px rgba(255,255,255,.6)!important}
+.go .lab{top:24px!important}
+.go .pick{top:26px}
+@keyframes goBreathe{0%,100%{opacity:.88}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.go .ring{animation:none!important}}
