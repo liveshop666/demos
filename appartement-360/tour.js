@@ -60,7 +60,7 @@ function autoLinks(list, i) {   // sans flèches posées par l'agent (façon Ped
       let links = r.links && r.links.length ? r.links : [];
       if (!links.length) links = autoLinks(list, i);
       LK[r.id] = links;
-      scenes[r.id] = { type: "equirectangular", panorama: r.pano, yaw: r.yaw0 || 0, pitch: -4, hfov: H0, minHfov: 20, maxHfov: 120, autoLoad: true, ...sharpView(r.sharp),
+      scenes[r.id] = { type: "equirectangular", panorama: r.pano, yaw: r.yaw0 ?? links[0]?.yaw ?? 0, pitch: -4, hfov: H0, minHfov: 20, maxHfov: 120, autoLoad: true, ...sharpView(r.sharp),
         hotSpots: groupLinks(links.filter((l) => rooms[l.to])).map((g) => ({ type: "info", yaw: g.yaw, pitch: Math.max(g.pitch ?? -12, -14), cssClass: "go",
           clickHandlerFunc: (e) => { if (g.items.length === 1) return walk(g.items[0].to, g.yaw, g.pitch); const b = e?.target?.closest?.("[data-to]"), el = e?.target?.closest?.(".go");
             if (b) { el?.classList.remove("open"); const l = g.items.find((x) => x.to === b.dataset.to); return walk(l.to, l.yaw, l.pitch); } el?.classList.toggle("open"); },
