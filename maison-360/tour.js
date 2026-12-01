@@ -1,11 +1,7 @@
-function autoLinks(list, i) {   // sans flèches posées par l'agent : le séjour au centre, chaque pièce y ramène, les pièces d'une même zone se relient
-  const zone = (n) => /chambre|salle de bain|salle d.eau|dressing|suite|wc|toilette/i.test(n) ? "nuit" : /ext[ée]rieur|jardin|piscine|terrasse|balcon|fa[çc]ade|garage|cour\b|entr[ée]e/i.test(n) ? "dehors" : "vivre";
-  let h = list.findIndex((r) => /s[ée]jour|salon|living|pi[eè]ce de vie|salle . manger/i.test(r.name || "")); if (h < 0) h = 0;
-  const hub = list[h], r = list[i], out = [];
-  if (i === h) { const others = list.filter((_, k) => k !== h), n = others.length; others.forEach((o, k) => out.push({ to: o.id, yaw: Math.round(-150 + (300 / Math.max(1, n)) * (k + 0.5)), pitch: -14 })); return out; }
-  out.push({ to: hub.id, yaw: 180, pitch: -14 });
-  const mates = list.filter((o, k) => k !== i && k !== h && zone(o.name || "") === zone(r.name || ""));
-  mates.forEach((o, k) => out.push({ to: o.id, yaw: k % 2 ? -90 : 90, pitch: -14 }));
+function autoLinks(list, i) {   // sans flèches posées par l'agent (façon Pedra) : la pièce suivante devant, la précédente derrière, rien d'autre
+  const out = [];
+  if (i < list.length - 1) out.push({ to: list[i + 1].id, yaw: 0, pitch: -14 });
+  if (i > 0) out.push({ to: list[i - 1].id, yaw: 180, pitch: -14 });
   return out;
 }
 /* Visite téléchargée (SolveLab 360) : démarre le Flash Tour ou la visite 360°, sans aucun serveur SolveLab.
@@ -35,6 +31,13 @@ function autoLinks(list, i) {   // sans flèches posées par l'agent : le séjou
     $("#vxFs").onclick = () => { const el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen?.(); else (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el); };
     if (order.length < 2) $(".vx-bl").classList.add("one");
   };
+// façon Pedra : un seul rond par passage. Même pièce en double → un seul ; deux pièces au même endroit (< 15°) →
+  // un rond, et au toucher on choisit (ex. couloir : « Chambre » ou « WC »)
+  const groupLinks = (links) => { const out = [], seen = new Set();
+    for (const l of links) { if (seen.has(l.to)) continue; seen.add(l.to);
+      const g = out.find((x) => Math.abs(((l.yaw - x.yaw + 540) % 360) - 180) < 15);
+      if (g) g.items.push(l); else out.push({ yaw: l.yaw, pitch: l.pitch, items: [l] }); }
+    return out; };
   // façon Pedra : on « marche » vers le point (léger rapprochement), puis la vue suivante arrive en fondu, même direction
   let walking = false, H0 = innerWidth < 700 ? 110 : 120, SC = {};
   // 360 sans plafond/sol : on ne laisse voir que la partie nette (cadrage resserré, pas de flou en haut ni en bas)
@@ -53,9 +56,10 @@ function autoLinks(list, i) {   // sans flèches posées par l'agent : le séjou
       let links = r.links && r.links.length ? r.links : [];
       if (!links.length) links = autoLinks(list, i);
       scenes[r.id] = { type: "equirectangular", panorama: r.pano, yaw: r.yaw0 || 0, pitch: -4, hfov: H0, minHfov: 20, maxHfov: 120, autoLoad: true, ...sharpView(r.sharp),
-        hotSpots: links.filter((l) => rooms[l.to]).map((l) => ({ type: "info", yaw: l.yaw, pitch: Math.max(l.pitch ?? -12, -14), cssClass: "go",
-          clickHandlerFunc: () => walk(l.to, l.yaw, l.pitch),
-          createTooltipFunc: (d) => { d.innerHTML = `<span class="ring"></span><span class="lab">${esc(rooms[l.to].name)}</span>`; } })) };
+        hotSpots: groupLinks(links.filter((l) => rooms[l.to])).map((g) => ({ type: "info", yaw: g.yaw, pitch: Math.max(g.pitch ?? -12, -14), cssClass: "go",
+          clickHandlerFunc: (e) => { if (g.items.length === 1) return walk(g.items[0].to, g.yaw, g.pitch); const b = e?.target?.closest?.("[data-to]"), el = e?.target?.closest?.(".go");
+            if (b) { el?.classList.remove("open"); const l = g.items.find((x) => x.to === b.dataset.to); return walk(l.to, l.yaw, l.pitch); } el?.classList.toggle("open"); },
+          createTooltipFunc: (d) => { d.innerHTML = `<span class="ring"></span><span class="lab">${g.items.map((l) => esc(rooms[l.to].name)).join(" · ")}</span>` + (g.items.length > 1 ? `<span class="pick">${g.items.map((l) => `<button type="button" data-to="${esc(l.to)}">${esc(rooms[l.to].name)}</button>`).join("")}</span>` : ""); } })) };
     });
     // toutes les pièces chargées d'avance : on change de pièce sans écran de chargement
     list.forEach((r) => { const im = new Image(); im.decoding = "async"; im.src = r.pano; });
