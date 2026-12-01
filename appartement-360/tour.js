@@ -38,7 +38,7 @@ function autoLinks(list, i) {   // sans flèches posées par l'agent : le séjou
   // façon Pedra : on « marche » vers le point (léger rapprochement), puis la vue suivante arrive en fondu, même direction
   let walking = false, H0 = innerWidth < 700 ? 110 : 120, SC = {};
   // 360 sans plafond/sol : on ne laisse voir que la partie nette (cadrage resserré, pas de flou en haut ni en bas)
-  const sharpView = (c) => c && (c[0] < 90 || c[1] > -90) ? { minPitch: c[1], maxPitch: c[0], avoidShowingBackground: true, pitch: (c[0] + c[1]) / 2,
+  const sharpView = (c) => c && (c[0] < 90 || c[1] > -90) ? { minPitch: c[1], maxPitch: c[0], avoidShowingBackground: true, pitch: Math.min(c[0], Math.max(c[1], -4)),
     hfov: Math.min(H0, 360 * Math.atan(Math.tan((c[0] - c[1]) / 360 * Math.PI) * innerWidth / innerHeight) / Math.PI) } : { minPitch: -85, maxPitch: 85 };
   const walk = (to, yaw, pitch) => {
     if (walking || !viewer) return; walking = true;
