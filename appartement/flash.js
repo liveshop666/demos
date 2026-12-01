@@ -4,7 +4,7 @@
    - caméra continue : plongée « drone » sur le 1er plan, avancée lente dans chaque pièce (ralentie au milieu),
      traversée vers la pièce suivante (la caméra avance pendant que la pièce suivante se pose), recul final
    - aucun fondu au noir : une pièce apparaît toujours par-dessus la précédente
-   - défilement amorti (Lenis, y compris au doigt) ; chapitres quand la caméra entre dans une nouvelle zone
+   - défilement amorti à la molette (Lenis), natif au doigt ; chapitres quand la caméra entre dans une nouvelle zone
    - chargement progressif : les premières pièces tout de suite, la suite pendant qu'on défile
    - fin : carte « Demander une visite » ; bouton « Se balader en 360° » quand la pièce a une 360 */
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -90,7 +90,15 @@ async function run(V, { openTour }) {
   const first = segs.map((_, i) => i).slice(0, 2);
   let done = 0; const bar = $("#fxLbar");
   await Promise.all(first.map((i) => fetchSeg(i).then(() => (bar.style.width = (++done / first.length) * 100 + "%"))));
-  (async () => { for (let i = 0; i < segs.length; i++) await fetchSeg(i); })();
+  // téléphone : peu de mémoire → on ne garde que les vidéos autour de la position (avant : tout le film en mémoire = saccades)
+  const TOUCH = matchMedia("(pointer: coarse)").matches, AHEAD = TOUCH ? 4 : 99, KEEP = TOUCH ? 3 : 99;
+  let cur = 0;
+  (async () => { for (;;) {
+    let next = -1; for (let i = Math.max(0, cur - 1); i < segs.length && i <= cur + AHEAD; i++) if (segs[i].video && !urls[i]) { next = i; break; }
+    if (next < 0) { if (!TOUCH && urls.every((u, i) => u || !segs[i].video)) return; await new Promise((r) => setTimeout(r, 300)); continue; }
+    await fetchSeg(next);
+  } })();
+  const release = () => { if (!TOUCH) return; urls.forEach((u, i) => { if (u && i > 0 && u.startsWith("blob:") && (i < cur - KEEP || i > cur + AHEAD + 1) && !media[i]?.dataset.on) { URL.revokeObjectURL(u); urls[i] = null; } }); };
 
   // seules les vidéos proches de la position sont branchées (téléphone : peu de décodeurs actifs)
   const attach = (i) => { const v = media[i]; if (!segs[i].video || !urls[i] || v.dataset.on) return; v.dataset.on = "1"; v.src = urls[i]; v.load(); };
@@ -111,7 +119,8 @@ async function run(V, { openTour }) {
   const UNIT = matchMedia("(max-aspect-ratio: 1/1)").matches ? 26 : 32;   // vh de défilement par seconde de vidéo
   $("#fxTrack").style.height = `calc(${(total * UNIT).toFixed(1)}vh + 100vh)`;
   await script(window.FX_LENIS || "https://unpkg.com/lenis@1.1.13/dist/lenis.min.js").catch(() => {});
-  const lenis = window.Lenis ? new window.Lenis({ lerp: 0.085, smoothWheel: true, wheelMultiplier: 0.9, syncTouch: true, syncTouchLerp: 0.085, touchInertiaMultiplier: 22 }) : null;
+  // au doigt : défilement natif du téléphone (rapide, avec son élan) ; à la molette : amorti par Lenis
+  const lenis = window.Lenis ? new window.Lenis({ lerp: 0.085, smoothWheel: true, wheelMultiplier: 0.9, syncTouch: false }) : null;
   const maxY = () => document.documentElement.scrollHeight - innerHeight;
 
   let walkRoom = null;
@@ -192,6 +201,7 @@ async function run(V, { openTour }) {
     });
 
     // « Se balader en 360° » quand la pièce affichée a sa 360
+    if (top !== cur) { cur = top; release(); }
     const room = segs[top]?.pano; walkRoom = room || walkRoom;
     if (walkBtn) { const show = !!(room && (V.rooms || []).some((r) => r.id === room)) && fin < 0.3 && $("#tour").hidden; walkBtn.hidden = !show; if (show) walkBtn.dataset.room = room; }
     requestAnimationFrame(frame);

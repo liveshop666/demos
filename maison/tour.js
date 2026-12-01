@@ -36,20 +36,23 @@ function autoLinks(list, i) {   // sans flèches posées par l'agent : le séjou
     if (order.length < 2) $(".vx-bl").classList.add("one");
   };
   // façon Pedra : on « marche » vers le point (léger rapprochement), puis la vue suivante arrive en fondu, même direction
-  let walking = false, H0 = innerWidth < 700 ? 110 : 120;
+  let walking = false, H0 = innerWidth < 700 ? 110 : 120, SC = {};
+  // 360 sans plafond/sol : on ne laisse voir que la partie nette (cadrage resserré, pas de flou en haut ni en bas)
+  const sharpView = (c) => c && (c[0] < 90 || c[1] > -90) ? { minPitch: c[1], maxPitch: c[0], avoidShowingBackground: true, pitch: (c[0] + c[1]) / 2,
+    hfov: Math.min(H0, 360 * Math.atan(Math.tan((c[0] - c[1]) / 360 * Math.PI) * innerWidth / innerHeight) / Math.PI) } : { minPitch: -85, maxPitch: 85 };
   const walk = (to, yaw, pitch) => {
     if (walking || !viewer) return; walking = true;
-    viewer.lookAt(Math.max(pitch ?? -12, -12), yaw, Math.max(50, viewer.getHfov() - 40), 550, () => { viewer.loadScene(to, 0, "sameAzimuth", H0); walking = false; });
+    viewer.lookAt(Math.max(pitch ?? -12, -12), yaw, Math.max(50, viewer.getHfov() - 40), 550, () => { viewer.loadScene(to, SC[to]?.pitch ?? 0, "sameAzimuth", SC[to]?.hfov ?? H0); walking = false; });
   };
   function openTour(startId, fromFilm) {
     const list = V.rooms || []; if (!list.length) return;
     order = list.map((r) => r.id);
     const first = rooms[startId] ? startId : list[0].id;
-    const scenes = {};
+    const scenes = SC = {};
     list.forEach((r, i) => {
       let links = r.links && r.links.length ? r.links : [];
       if (!links.length) links = autoLinks(list, i);
-      scenes[r.id] = { type: "equirectangular", panorama: r.pano, yaw: r.yaw0 || 0, pitch: -4, hfov: innerWidth < 700 ? 110 : 120, minHfov: 40, maxHfov: 120, minPitch: -85, maxPitch: 85, autoLoad: true,
+      scenes[r.id] = { type: "equirectangular", panorama: r.pano, yaw: r.yaw0 || 0, pitch: -4, hfov: H0, minHfov: 20, maxHfov: 120, autoLoad: true, ...sharpView(r.sharp),
         hotSpots: links.filter((l) => rooms[l.to]).map((l) => ({ type: "info", yaw: l.yaw, pitch: Math.max(l.pitch ?? -12, -14), cssClass: "go",
           clickHandlerFunc: () => walk(l.to, l.yaw, l.pitch),
           createTooltipFunc: (d) => { d.innerHTML = `<span class="ring"></span><span class="lab">${esc(rooms[l.to].name)}</span>`; } })) };
@@ -61,6 +64,7 @@ function autoLinks(list, i) {   // sans flèches posées par l'agent : le séjou
     if (viewer) { viewer.loadScene(first); return; }
     viewer = pannellum.viewer("pano", { default: { firstScene: first, sceneFadeDuration: 450, autoLoad: true, showControls: false, mouseZoom: true, keyboardZoom: true, friction: 0.12 }, scenes });
     ui();
+    viewer.on("load", () => viewer.setHfov(viewer.getHfov(), false));   // 360 sans plafond/sol : cadrage resserré dès l'ouverture
     const mark = (sid) => { $("#vxRoom").textContent = rooms[sid]?.name || ""; };
     viewer.on("scenechange", mark); mark(first);
   }
